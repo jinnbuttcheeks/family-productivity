@@ -1,0 +1,68 @@
+# Huddle: family calendar and to-dos
+
+Android (APK) and iOS (IPA) app built with Expo SDK 58 and Supabase.
+
+- **Shared calendar.** Everyone in the family sees every event. Dots on each day show who is involved, in each person's colour.
+- **To-do lists you send each other.** The person you send a list to gets a **push notification** on their phone. When they tick off the last item, you get one too ("Sam finished your list 🎉").
+- **Reasons to keep coming back.** A daily streak, a "done today" counter, a weekly family leaderboard with a crown, confetti and a haptic tap when a list is finished, and an app-icon badge for lists still open.
+- **Live everywhere.** A tick on one phone shows up on every other phone straight away (Supabase Realtime).
+
+## How it fits together
+
+| Piece | Choice | Why |
+|---|---|---|
+| App | Expo Router with native tabs, Reanimated 4 | Uses the real system tab bar on each platform. Animations run on the UI thread |
+| Data, accounts, live updates | Supabase (Postgres, row-level security, Realtime) | No server code to write or host |
+| Push | Postgres triggers call the Expo Push Service through `pg_net` | Notifications go out from the database, so no backend is needed and a phone can't fake one |
+| Builds | EAS Build in the cloud | Makes the APK and IPA without Android Studio or a Mac |
+
+All the database logic is in `supabase/schema.sql` (tables, security policies, triggers). The app code is in `src/`.
+
+## Setup (about 20 minutes, done once)
+
+### 1. Supabase (free tier is enough)
+1. Create a project at supabase.com.
+2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**.
+3. Go to **Authentication → Sign In / Providers → Email**. You can turn off **Confirm email** so family members can sign in straight away.
+4. Copy `.env.example` to `.env` and fill in the values from **Project Settings → API**.
+
+### 2. Expo project
+```sh
+npm install
+npx eas-cli@latest login
+npx eas-cli@latest init          # links the project and writes the projectId that push tokens need
+```
+Change `ios.bundleIdentifier` and `android.package` in `app.json` to IDs you own (for example `com.yourname.huddle`).
+
+Cloud builds don't read `.env`, so store the two values as EAS environment variables:
+```sh
+for env in preview production; do
+  npx eas-cli@latest env:create --environment $env --name EXPO_PUBLIC_SUPABASE_URL --value https://YOUR-PROJECT.supabase.co --visibility plaintext
+  npx eas-cli@latest env:create --environment $env --name EXPO_PUBLIC_SUPABASE_KEY --value YOUR-KEY --visibility plaintext
+done
+```
+
+### 3. Push credentials
+- **Android:** create a Firebase project and add an Android app with the same package name. Download `google-services.json` into the project root and add `"googleServicesFile": "./google-services.json"` under `android` in `app.json`. Then upload an FCM V1 service-account key with `npx eas-cli@latest credentials`. Full guide: https://docs.expo.dev/push-notifications/fcm-credentials/
+- **iOS:** you need a paid Apple Developer account ($99 a year). During the first iOS build, answer **yes** when EAS asks to set up push notifications and it will create the key for you.
+
+### 4. Build
+```sh
+npx eas-cli@latest build -p android --profile preview      # → .apk download link, install directly
+npx eas-cli@latest build -p ios --profile preview          # → .ipa for registered devices (ad hoc)
+npx eas-cli@latest build -p ios --profile production       # → App Store / TestFlight
+```
+To install an ad-hoc IPA, register each iPhone first with `npx eas-cli@latest device:create`. For a family, TestFlight is usually easier: run `npx eas-cli@latest submit -p ios` after a production build.
+
+## Using it
+1. One person creates an account, chooses **Start a family**, and shares the invite code from the **Family** tab.
+2. Everyone else creates an account and chooses **Join with code**.
+3. Allow notifications when the app asks.
+
+## Development
+```sh
+npx expo start           # needs a development build (eas build --profile development), not Expo Go, for push
+npm run typecheck && npx expo lint && npm test
+```
+
+Push only works on real devices. On a simulator the app runs normally but skips push registration.
