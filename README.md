@@ -2,7 +2,7 @@
 
 Android (APK) and iOS (IPA) app built with Expo SDK 58 and Supabase.
 
-- **Shared calendar.** Everyone in the family sees every event. Dots on each day show who is involved, in each person's colour.
+- **Shared calendar.** Everyone in the family sees every event. Dots on each day show who is involved, in each person's colour. Events can be all day or have a start and end time, and can repeat daily, weekly, monthly or yearly, either forever or for 1 month, 3 months or 1 year.
 - **To-do lists you send each other.** The person you send a list to gets a **push notification** on their phone. When they tick off the last item, you get one too ("Sam finished your list 🎉").
 - **Reasons to keep coming back.** A daily streak, a "done today" counter, a weekly family leaderboard with a crown, confetti and a haptic tap when a list is finished, and an app-icon badge for lists still open.
 - **Live everywhere.** A tick on one phone shows up on every other phone straight away (Supabase Realtime).
@@ -22,8 +22,11 @@ All the database logic is in `supabase/schema.sql` (tables, security policies, t
 
 ### 1. Supabase (free tier is enough)
 1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**.
-3. Go to **Authentication → Sign In / Providers → Email**. You can turn off **Confirm email** so family members can sign in straight away.
+2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**. Then run `supabase/migrations/002_recurring_events.sql` the same way. Running it again does no harm.
+3. Fix the confirmation email link. By default it goes to `localhost:3000`, which won't open on a phone. Choose one:
+   - Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, so people can sign in straight away.
+   - Or go to **Authentication → URL Configuration** and set **Site URL** to `huddle://`. The link in the email will then open the app.
+   Either way, the account is already confirmed once the link is tapped, even if the page that opens shows an error.
 4. Copy `.env.example` to `.env` and fill in the values from **Project Settings → API**.
 
 ### 2. Expo project

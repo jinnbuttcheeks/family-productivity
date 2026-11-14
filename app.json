@@ -23,7 +23,13 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-notifications", { "color": "#E5461E" }]
+      [
+        "expo-notifications",
+        {
+          "color": "#E5461E"
+        }
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

@@ -6,7 +6,7 @@ import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { Pressy } from '@/components/Pressy';
-import { ymd } from '@/lib/days';
+import { fmtTime, monthDays, occursOn, ymd } from '@/lib/days';
 import { useMember } from '@/lib/family';
 import { supabase, type CalEvent } from '@/lib/supabase';
 import { c, t } from '@/lib/theme';
@@ -15,14 +15,15 @@ import { useLive } from '@/lib/useLive';
 export default function CalendarTab() {
   const member = useMember();
   const [day, setDay] = useState(ymd(new Date()));
+  const [month, setMonth] = useState(day.slice(0, 7));
   const events = useLive(
     'events',
-    // shortcut: loads last 3 months + all future; page by visible month if a family ever has thousands of events.
+    // shortcut: loads last 3 months + all future + every repeating event; page by month if a family ever has thousands.
     () =>
       supabase
         .from('events')
         .select('*')
-        .gte('date', ymd(new Date(Date.now() - 90 * 864e5)))
+        .or(`date.gte.${ymd(new Date(Date.now() - 90 * 864e5))},repeat.neq.none`)
         .order('date')
         .order('time', { nullsFirst: true })
         .returns<CalEvent[]>(),
@@ -31,21 +32,26 @@ export default function CalendarTab() {
 
   const marked = useMemo(() => {
     const m: Record<string, { dots: { key: string; color: string }[]; selected?: boolean; selectedColor?: string }> = {};
-    for (const e of events.data ?? []) {
-      const dots = (m[e.date] ??= { dots: [] }).dots;
-      for (const id of e.member_ids.length ? e.member_ids : [e.created_by]) {
-        if (dots.length < 4 && !dots.some((d) => d.key === id)) dots.push({ key: id, color: member(id).color });
+    // ~30 days × a family's events: cheap enough to expand repeats on every change.
+    for (const d of monthDays(month))
+      for (const e of events.data ?? []) {
+        if (!occursOn(e, d)) continue;
+        const dots = (m[d] ??= { dots: [] }).dots;
+        for (const id of e.member_ids.length ? e.member_ids : [e.created_by]) {
+          if (dots.length < 4 && !dots.some((x) => x.key === id)) dots.push({ key: id, color: member(id).color });
+        }
       }
-    }
     m[day] = { ...(m[day] ?? { dots: [] }), selected: true, selectedColor: c.accent };
     return m;
-  }, [events.data, day, member]);
+  }, [events.data, day, month, member]);
 
-  const todays = (events.data ?? []).filter((e) => e.date === day);
+  const todays = (events.data ?? [])
+    .filter((e) => occursOn(e, day))
+    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   const pretty = new Date(day + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   const remove = (e: CalEvent) =>
-    Alert.alert('Delete event?', e.title, [
+    Alert.alert(e.repeat === 'none' ? 'Delete event?' : 'Delete every repeat?', e.title, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -65,6 +71,7 @@ export default function CalendarTab() {
           <Calendar
             current={day}
             onDayPress={(d) => setDay(d.dateString)}
+            onMonthChange={(d) => setMonth(d.dateString.slice(0, 7))}
             markingType="multi-dot"
             markedDates={marked}
             firstDay={1}
@@ -90,8 +97,14 @@ export default function CalendarTab() {
         {todays.map((e) => (
           <Animated.View key={e.id} entering={FadeIn} layout={LinearTransition.springify().dampingRatio(1)}>
             <Pressy onLongPress={() => remove(e)} accessibilityHint="Long press to delete" style={[t.card, t.row]}>
-              <Text style={s.time}>{e.time ? e.time.slice(0, 5) : 'All day'}</Text>
-              <Text style={[t.body, { flex: 1, fontWeight: '600' }]}>{e.title}</Text>
+              <View style={s.timeCol}>
+                <Text style={s.time}>{e.time ? fmtTime(e.time) : 'All day'}</Text>
+                {e.end_time && <Text style={s.end}>{fmtTime(e.end_time)}</Text>}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[t.body, { fontWeight: '600' }]}>{e.title}</Text>
+                {e.repeat !== 'none' && <Text style={t.sub}>↻ {repeatLabel[e.repeat]}</Text>}
+              </View>
               <View style={[t.row, { gap: -8 }]}>
                 {e.member_ids.slice(0, 4).map((id) => {
                   const p = member(id);
@@ -110,8 +123,12 @@ export default function CalendarTab() {
   );
 }
 
+const repeatLabel = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' } as const;
+
 const s = StyleSheet.create({
-  time: { width: 62, fontSize: 15, fontWeight: '700', color: c.accent, fontVariant: ['tabular-nums'] },
+  timeCol: { width: 72 },
+  time: { fontSize: 15, fontWeight: '700', color: c.accent, fontVariant: ['tabular-nums'] },
+  end: { fontSize: 13, color: c.sub, fontVariant: ['tabular-nums'] },
   fab: { position: 'absolute', right: 20, bottom: 24, backgroundColor: c.accent, borderRadius: 28, paddingHorizontal: 22, paddingVertical: 16, elevation: 6, shadowColor: c.accent, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
   fabText: { color: '#fff', fontSize: 17, fontWeight: '800' },
 });

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
+import type { Repeat } from './days';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -45,6 +46,9 @@ export type CalEvent = {
   title: string;
   date: string;
   time: string | null;
+  end_time: string | null;
+  repeat: Repeat;
+  repeat_until: string | null;
   member_ids: string[];
   created_by: string;
 };

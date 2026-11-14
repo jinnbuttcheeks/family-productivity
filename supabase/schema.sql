@@ -46,11 +46,15 @@ create table public.events (
   title text not null check (char_length(title) between 1 and 80),
   date date not null,
   time time,
+  end_time time,
+  repeat text not null default 'none',
+  repeat_until date,
   member_ids uuid[] not null default '{}',
   created_by uuid not null default auth.uid() references public.profiles on delete cascade,
   created_at timestamptz not null default now()
 );
 create index on public.events (family_id, date);
+
 
 -- ── Row-level security: everyone sees only their own family ───────────────
 create function public.my_family() returns uuid
@@ -186,3 +190,11 @@ create trigger on_auth_user_created after insert on auth.users
 
 -- ── Realtime: live updates on every phone ─────────────────────────────────
 alter publication supabase_realtime add table public.profiles, public.lists, public.items, public.events;
+
+-- ── Recurring events ──────────────────────────────────────────────────────
+alter table public.events add constraint events_repeat_check
+  check (repeat in ('none', 'daily', 'weekly', 'monthly', 'yearly'));
+alter table public.events add constraint events_end_time_check
+  check (end_time is null or (time is not null and end_time > time));
+alter table public.events add constraint events_repeat_until_check
+  check (repeat_until is null or repeat_until >= date);
