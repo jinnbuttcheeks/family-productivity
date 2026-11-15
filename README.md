@@ -46,7 +46,7 @@ done
 ```
 
 ### 3. Notifications
-**Free (default):** nothing to set up beyond migration 003. Each person opens **Family → Instant alerts** in the app, installs the free ntfy app and subscribes to their private topic. The database sends every notification to ntfy.sh. People without ntfy get a slower backup alert from a background check (`src/lib/background.ts`).
+**Free (default):** nothing to set up beyond migration 003. Each person opens **Family → Instant alerts** in the app, installs the free ntfy app and subscribes to their private topic. The database sends every notification to ntfy.sh.
 
 If nothing arrives, check what the database got back from ntfy:
 ```sql

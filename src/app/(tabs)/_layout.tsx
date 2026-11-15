@@ -2,8 +2,6 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
-import { markListsSeen, registerBackgroundCheck } from '@/lib/background';
 import { useFamily } from '@/lib/family';
 import { registerPush } from '@/lib/push';
 import { c } from '@/lib/theme';
@@ -15,10 +13,6 @@ export default function Tabs() {
   useEffect(() => {
     if (!meId) return;
     registerPush(meId).catch((e) => console.warn('Push registration failed', e));
-    registerBackgroundCheck().catch((e) => console.warn('Background check failed', e));
-    markListsSeen();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && markListsSeen());
-    return () => sub.remove();
   }, [meId]);
 
   // Tapping a "new list" notification (even from a cold start) opens that list.

@@ -1,8 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Share, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, Platform, Share, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
-import { NTFY_ON } from '@/lib/background';
 import { supabase } from '@/lib/supabase';
 import { c, t } from '@/lib/theme';
 
@@ -13,20 +11,9 @@ const STORE =
 
 /** Instant alerts through the free ntfy app: get the app, subscribe to my private topic, test it. */
 export function AlertsCard({ topic }: { topic: string }) {
-  const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    AsyncStorage.getItem(NTFY_ON).then((v) => setOn(v === '1'), () => {});
-  }, []);
-
-  const setUsing = (v: boolean) => {
-    setOn(v);
-    AsyncStorage.setItem(NTFY_ON, v ? '1' : '0').catch(() => {});
-  };
-
   const subscribe = () => {
-    setUsing(true);
     if (Platform.OS === 'android')
       Linking.openURL(`ntfy://ntfy.sh/${topic}?display=Huddle`).catch(() =>
         Alert.alert('Install ntfy first', 'Then tap Subscribe again.'),
@@ -58,10 +45,6 @@ export function AlertsCard({ topic }: { topic: string }) {
         </Text>
       )}
       <Button kind="ghost" title="3. Send me a test" busy={busy} onPress={test} />
-      <View style={t.row}>
-        <Text style={[t.sub, { flex: 1 }]}>I get alerts in ntfy (turns off Huddle’s slower backup alerts so you don’t get each one twice)</Text>
-        <Switch value={on} onValueChange={setUsing} trackColor={{ true: c.accent }} />
-      </View>
     </View>
   );
 }
