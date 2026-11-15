@@ -1,0 +1,61 @@
+# Builds the Android APK and publishes it as a GitHub release.
+# Run from Actions → "Release Android APK" → Run workflow, with a tag like v1.0.3.
+name: Release Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.3). Should match "version" in app.json.
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Publishable key is designed to ship inside the app (row-level security protects data). Never put the secret key here.
+      EXPO_PUBLIC_SUPABASE_URL: https://lzvdlknmmtugxqexqmwh.supabase.co
+      EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_fcd7QW3xMiCRt1sBdAfuqA_-4NEThAZ
+      NODE_ENV: production
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches app.json version
+        run: |
+          v=$(node -p 'require("./app.json").expo.version')
+          [ "$TAG" = "v$v" ] || { echo "Tag $TAG does not match app.json version $v"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1" > /dev/null
+
+      - run: npm ci
+      - run: npx tsc --noEmit && npm test
+
+      - name: Build APK
+        run: |
+          CI=1 npx expo prebuild -p android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Huddle-${TAG#v}.apk"
+
+      - name: Show signing certificate
+        run: '"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "Huddle-${TAG#v}.apk"'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$TAG" "Huddle-${TAG#v}.apk" --target "$GITHUB_SHA" --title "Huddle ${TAG#v}" --notes-file .github/release-notes.md
