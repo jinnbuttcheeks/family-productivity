@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 
@@ -28,9 +29,15 @@ export function useLive<T>(
     }
   }, []);
 
+  // Load on focus (and when `key` changes): returning from a form shows the new row at once.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load, key]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
   const tableKey = tables.join(',');
   useEffect(() => {
-    load();
     const ch = supabase.channel(`live-${++channelSeq}`);
     for (const t of tableKey.split(',').filter(Boolean))
       ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, load);
@@ -38,7 +45,7 @@ export function useLive<T>(
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [key, load, tableKey]);
+  }, [load, tableKey]);
 
   return { data, setData, error, reload: load };
 }

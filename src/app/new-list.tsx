@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { MemberPicker } from '@/components/MemberPicker';
 import { Pressy } from '@/components/Pressy';
+import { SheetHeader } from '@/components/SheetHeader';
 import { useFamily } from '@/lib/family';
 import { supabase } from '@/lib/supabase';
 import { c, t } from '@/lib/theme';
@@ -33,15 +34,11 @@ export default function NewList() {
   }
 
   const who = members.find((m) => m.id === to);
+  const canSend = !!title.trim() && !!to && (items.length > 0 || !!draft.trim());
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={t.screen}>
-      <ScrollView contentContainerStyle={[t.pad, { paddingTop: 28 }]} keyboardShouldPersistTaps="handled">
-        <View style={[t.row, { justifyContent: 'space-between' }]}>
-          <Text style={t.h1}>New list</Text>
-          <Pressy onPress={() => router.back()} accessibilityLabel="Cancel" hitSlop={12}>
-            <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Cancel</Text>
-          </Pressy>
-        </View>
+    <KeyboardAvoidingView behavior="padding" style={t.screen}>
+      <ScrollView contentContainerStyle={[t.pad, { paddingTop: 20 }]} keyboardShouldPersistTaps="handled">
+        <SheetHeader title="New list" action="Send" onAction={send} busy={busy} disabled={!canSend} />
 
         <TextInput style={[t.input, { fontSize: 20, fontWeight: '700' }]} placeholder="Title, e.g. Saturday chores" placeholderTextColor={c.sub} value={title} onChangeText={setTitle} maxLength={80} autoFocus />
 
@@ -74,7 +71,7 @@ export default function NewList() {
           title={who && who.id !== me?.id ? `Send to ${who.name} ${who.emoji}` : 'Save for me'}
           onPress={send}
           busy={busy}
-          disabled={!title.trim() || !to || (items.length === 0 && !draft.trim())}
+          disabled={!canSend}
         />
       </ScrollView>
     </KeyboardAvoidingView>

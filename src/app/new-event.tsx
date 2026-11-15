@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Button } from '@/components/Button';
 import { MemberPicker } from '@/components/MemberPicker';
 import { Pressy } from '@/components/Pressy';
+import { SheetHeader } from '@/components/SheetHeader';
 import { TimeField } from '@/components/TimeField';
 import { ymd, type Repeat } from '@/lib/days';
 import { useFamily } from '@/lib/family';
@@ -73,15 +74,10 @@ export default function NewEvent() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={t.screen}>
-      <ScrollView contentContainerStyle={[t.pad, { paddingTop: 28 }]} keyboardShouldPersistTaps="handled">
-        <View style={[t.row, { justifyContent: 'space-between' }]}>
-          <Text style={t.h1}>New event</Text>
-          <Pressy onPress={() => router.back()} accessibilityLabel="Cancel" hitSlop={12}>
-            <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Cancel</Text>
-          </Pressy>
-        </View>
-        <Text style={t.sub}>{pretty}</Text>
+    <KeyboardAvoidingView behavior="padding" style={t.screen}>
+      <ScrollView contentContainerStyle={[t.pad, { paddingTop: 20 }]} keyboardShouldPersistTaps="handled">
+        <SheetHeader title="New event" action="Add" onAction={save} busy={busy} disabled={!title.trim() || !rangeOk} />
+        <Text style={[t.h1, { marginTop: 8 }]}>{pretty}</Text>
 
         <TextInput style={[t.input, { fontSize: 20, fontWeight: '700' }]} placeholder="What's happening?" placeholderTextColor={c.sub} value={title} onChangeText={setTitle} maxLength={80} autoFocus />
 
