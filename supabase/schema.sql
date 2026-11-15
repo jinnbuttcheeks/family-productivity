@@ -16,6 +16,8 @@ create table public.profiles (
   emoji text not null default '🦊' check (char_length(emoji) <= 8),
   color text not null default '#FF5A36' check (color ~ '^#[0-9A-Fa-f]{6}$'),
   push_token text,
+  -- Random, unguessable ntfy topic (anyone who knows it can read it), never editable from the app.
+  ntfy_topic text not null default 'huddle-' || replace(gen_random_uuid()::text, '-', ''),
   created_at timestamptz not null default now()
 );
 
@@ -130,20 +132,40 @@ end $$;
 
 revoke execute on function public.create_family, public.join_family, public.send_list from anon;
 
--- ── Push notifications (Expo Push Service, sent from the database) ────────
+-- ── Notifications: ntfy app (free, iPhone + Android) and Expo Push, sent from the database ──
 create function public.push(p_user uuid, p_title text, p_body text, p_data jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
-declare tok text;
+declare tok text; topic text;
 begin
-  select push_token into tok from public.profiles where id = p_user;
-  if tok is null then return; end if;
-  perform net.http_post(
-    url := 'https://exp.host/--/api/v2/push/send',
-    body := jsonb_build_object('to', tok, 'title', p_title, 'body', p_body, 'sound', 'default', 'data', p_data),
-    headers := '{"Content-Type": "application/json"}'::jsonb
-  );
+  select push_token, ntfy_topic into tok, topic from public.profiles where id = p_user;
+  if topic is not null then
+    perform net.http_post(
+      url := 'https://ntfy.sh',
+      body := jsonb_build_object('topic', topic, 'title', p_title, 'message', p_body, 'priority', 4)
+        || case when p_data ? 'listId'
+             then jsonb_build_object('click', 'huddle://list/' || (p_data->>'listId')) else '{}' end,
+      headers := '{"Content-Type": "application/json"}'::jsonb
+    );
+  end if;
+  if tok is not null then
+    perform net.http_post(
+      url := 'https://exp.host/--/api/v2/push/send',
+      body := jsonb_build_object('to', tok, 'title', p_title, 'body', p_body, 'sound', 'default', 'data', p_data),
+      headers := '{"Content-Type": "application/json"}'::jsonb
+    );
+  end if;
 end $$;
 revoke execute on function public.push from public, anon, authenticated;
+
+-- "Send me a test" button in the Family tab.
+create function public.send_test_notification() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Not signed in'; end if;
+  perform public.push(auth.uid(), 'Huddle test 🔔', 'Notifications are working on this phone.', '{}'::jsonb);
+end $$;
+revoke execute on function public.send_test_notification from public, anon;
+grant execute on function public.send_test_notification to authenticated;
 
 -- "Mum sent you a to-do list"
 create function public.on_list_sent() returns trigger

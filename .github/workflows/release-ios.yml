@@ -69,5 +69,6 @@ jobs:
             gh release upload "$TAG" "Huddle-${TAG#v}.ipa" --clobber
             gh release edit "$TAG" --notes-file .github/release-notes.md
           else
-            gh release create "$TAG" "Huddle-${TAG#v}.ipa" --target "$GITHUB_SHA" --title "Huddle ${TAG#v}" --notes-file .github/release-notes.md
+            gh release create "$TAG" "Huddle-${TAG#v}.ipa" --target "$GITHUB_SHA" --title "Huddle ${TAG#v}" --notes-file .github/release-notes.md \
+              || gh release upload "$TAG" "Huddle-${TAG#v}.ipa" --clobber  # the other platform's job created it first
           fi

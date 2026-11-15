@@ -23,6 +23,7 @@ export type Profile = {
   emoji: string;
   color: string;
   push_token: string | null;
+  ntfy_topic?: string; // missing until migration 003 is run
 };
 export type Item = {
   id: string;

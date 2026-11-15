@@ -58,4 +58,11 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$TAG" "Huddle-${TAG#v}.apk" --target "$GITHUB_SHA" --title "Huddle ${TAG#v}" --notes-file .github/release-notes.md
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "Huddle-${TAG#v}.apk" --clobber
+            gh release edit "$TAG" --notes-file .github/release-notes.md
+          else
+            gh release create "$TAG" "Huddle-${TAG#v}.apk" --target "$GITHUB_SHA" --title "Huddle ${TAG#v}" --notes-file .github/release-notes.md \
+              || gh release upload "$TAG" "Huddle-${TAG#v}.apk" --clobber  # the other platform's job created it first
+          fi

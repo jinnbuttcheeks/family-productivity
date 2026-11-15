@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AlertsCard } from '@/components/AlertsCard';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Pressy } from '@/components/Pressy';
@@ -37,6 +38,8 @@ export default function FamilyTab() {
           </View>
           <Text style={[t.body, { color: c.accent, fontWeight: '700' }]}>Share</Text>
         </Pressy>
+
+        {me?.ntfy_topic && <AlertsCard topic={me.ntfy_topic} />}
 
         <Text style={t.h2}>This week’s champions</Text>
         {board.map((m, i) => (

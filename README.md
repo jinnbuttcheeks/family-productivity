@@ -3,7 +3,7 @@
 Android (APK) and iOS (IPA) app built with Expo SDK 58 and Supabase.
 
 - **Shared calendar.** Everyone in the family sees every event. Dots on each day show who is involved, in each person's colour. Events can be all day or have a start and end time, and can repeat daily, weekly, monthly or yearly, either forever or for 1 month, 3 months or 1 year.
-- **To-do lists you send each other.** The person you send a list to gets a **push notification** on their phone. When they tick off the last item, you get one too ("Sam finished your list 🎉").
+- **To-do lists you send each other.** The person you send a list to gets a **notification** on their phone, free through the [ntfy](https://ntfy.sh) app or through Expo push once that is set up. When they tick off the last item, you get one too ("Sam finished your list 🎉").
 - **Reasons to keep coming back.** A daily streak, a "done today" counter, a weekly family leaderboard with a crown, confetti and a haptic tap when a list is finished, and an app-icon badge for lists still open.
 - **Live everywhere.** A tick on one phone shows up on every other phone straight away (Supabase Realtime).
 
@@ -22,7 +22,7 @@ All the database logic is in `supabase/schema.sql` (tables, security policies, t
 
 ### 1. Supabase (free tier is enough)
 1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**. Then run `supabase/migrations/002_recurring_events.sql` the same way. Running it again does no harm.
+2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**. Then run `supabase/migrations/002_recurring_events.sql` and `supabase/migrations/003_ntfy.sql` the same way. Running them again does no harm.
 3. Fix the confirmation email link. By default it goes to `localhost:3000`, which won't open on a phone. Choose one:
    - Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, so people can sign in straight away.
    - Or go to **Authentication → URL Configuration** and set **Site URL** to `huddle://`. The link in the email will then open the app.
@@ -45,7 +45,15 @@ for env in preview production; do
 done
 ```
 
-### 3. Push credentials
+### 3. Notifications
+**Free (default):** nothing to set up beyond migration 003. Each person opens **Family → Instant alerts** in the app, installs the free ntfy app and subscribes to their private topic. The database sends every notification to ntfy.sh. People without ntfy get a slower backup alert from a background check (`src/lib/background.ts`).
+
+If nothing arrives, check what the database got back from ntfy:
+```sql
+select created, status_code, content from net._http_response order by created desc limit 5;
+```
+
+**Built-in push (optional, replaces ntfy):** needs the credentials below.
 - **Android:** create a Firebase project and add an Android app with the same package name. Download `google-services.json` into the project root and add `"googleServicesFile": "./google-services.json"` under `android` in `app.json`. Then upload an FCM V1 service-account key with `npx eas-cli@latest credentials`. Full guide: https://docs.expo.dev/push-notifications/fcm-credentials/
 - **iOS:** you need a paid Apple Developer account ($99 a year). During the first iOS build, answer **yes** when EAS asks to set up push notifications and it will create the key for you.
 
