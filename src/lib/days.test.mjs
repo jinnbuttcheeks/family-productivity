@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { monthDays, occursOn, streak, ymd } from './days.ts';
+import { monthDays, occursOn, streak, weekOf, ymd } from './days.ts';
 
 const now = new Date(2026, 10, 14, 12);
 const at = (daysAgo) => new Date(2026, 10, 14 - daysAgo, 9).toISOString();
@@ -36,4 +36,10 @@ test('until is inclusive', () => {
 test('monthDays', () => {
   assert.equal(monthDays('2028-02').length, 29);
   assert.equal(monthDays('2026-11').at(-1), '2026-11-30');
+});
+
+test('weekOf: Mon–Sun, across month and year end', () => {
+  assert.deepEqual(weekOf('2026-11-15'), ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
+  assert.equal(weekOf('2026-11-16')[0], '2026-11-16');
+  assert.deepEqual([weekOf('2026-12-31')[0], weekOf('2026-12-31')[6]], ['2026-12-28', '2027-01-03']);
 });

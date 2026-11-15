@@ -7,7 +7,7 @@ import { MemberPicker } from '@/components/MemberPicker';
 import { Pressy } from '@/components/Pressy';
 import { SheetHeader } from '@/components/SheetHeader';
 import { TimeField } from '@/components/TimeField';
-import { ymd, type Repeat } from '@/lib/days';
+import { weekOf, ymd, type Repeat } from '@/lib/days';
 import { useFamily } from '@/lib/family';
 import { supabase } from '@/lib/supabase';
 import { c, t } from '@/lib/theme';
@@ -27,12 +27,15 @@ export default function NewEvent() {
   const nextHour = Math.min(new Date().getHours() + 1, 22);
   const [from, setFrom] = useState(hm(nextHour));
   const [to, setTo] = useState(hm(nextHour + 1));
-  const [repeat, setRepeat] = useState<Repeat>('none');
+  // 'week' = pick days of this week (e.g. work shifts); saved as one plain event per day.
+  const [repeat, setRepeat] = useState<Repeat | 'week'>('none');
+  const [days, setDays] = useState<string[]>([date]);
   const [ends, setEnds] = useState<0 | 1 | 3 | 12>(0); // months; 0 = never
   const [who, setWho] = useState<string[]>(me ? [me.id] : []);
   const [busy, setBusy] = useState(false);
 
   const rangeOk = allDay || to > from; // "HH:MM" strings compare correctly
+  const canSave = !!title.trim() && rangeOk && (repeat !== 'week' || days.length > 0);
 
   const setStart = (v: string) => {
     // Keep the event's length when the start moves, like Apple/Google Calendar.
@@ -42,8 +45,9 @@ export default function NewEvent() {
     if (end < 24 * 60) setTo(hm(Math.floor(end / 60), end % 60));
   };
 
-  const repeats: { v: Repeat; label: string }[] = [
+  const repeats: { v: Repeat | 'week'; label: string }[] = [
     { v: 'none', label: 'Never' },
+    { v: 'week', label: 'This week' },
     { v: 'daily', label: 'Every day' },
     { v: 'weekly', label: `Every ${weekday}` },
     { v: 'monthly', label: `Monthly on the ${ordinal(start.getDate())}` },
@@ -52,22 +56,26 @@ export default function NewEvent() {
 
   async function save() {
     let until: string | null = null;
-    if (repeat !== 'none' && ends) {
+    if (repeat !== 'none' && repeat !== 'week' && ends) {
       const u = new Date(start);
       u.setMonth(u.getMonth() + ends);
       until = ymd(u);
     }
     setBusy(true);
-    const { error } = await supabase.from('events').insert({
+    const row = {
       family_id: me!.family_id,
       title: title.trim(),
-      date,
       time: allDay ? null : from,
       end_time: allDay ? null : to,
-      repeat,
-      repeat_until: until,
       member_ids: who,
-    });
+    };
+    const { error } = await supabase
+      .from('events')
+      .insert(
+        repeat === 'week'
+          ? days.map((d) => ({ ...row, date: d, repeat: 'none' as Repeat, repeat_until: null }))
+          : [{ ...row, date, repeat, repeat_until: until }],
+      );
     setBusy(false);
     if (error) return Alert.alert('Not saved', error.message);
     router.back();
@@ -76,7 +84,7 @@ export default function NewEvent() {
   return (
     <KeyboardAvoidingView behavior="padding" style={t.screen}>
       <ScrollView contentContainerStyle={[t.pad, { paddingTop: 20 }]} keyboardShouldPersistTaps="handled">
-        <SheetHeader title="New event" action="Add" onAction={save} busy={busy} disabled={!title.trim() || !rangeOk} />
+        <SheetHeader title="New event" action="Add" onAction={save} busy={busy} disabled={!canSave} />
         <Text style={[t.h1, { marginTop: 8 }]}>{pretty}</Text>
 
         <TextInput style={[t.input, { fontSize: 20, fontWeight: '700' }]} placeholder="What's happening?" placeholderTextColor={c.sub} value={title} onChangeText={setTitle} maxLength={80} autoFocus />
@@ -107,7 +115,25 @@ export default function NewEvent() {
             <Chip key={r.v} on={repeat === r.v} label={r.label} onPress={() => setRepeat(r.v)} />
           ))}
         </Animated.View>
-        {repeat !== 'none' && (
+        {repeat === 'week' && (
+          <Animated.View entering={FadeIn} exiting={FadeOut} style={{ gap: 10 }}>
+            <Text style={t.label}>Which days</Text>
+            <View style={s.wrap}>
+              {weekOf(date).map((d) => {
+                const dt = new Date(d + 'T12:00');
+                return (
+                  <Chip
+                    key={d}
+                    on={days.includes(d)}
+                    label={`${dt.toLocaleDateString(undefined, { weekday: 'short' })} ${dt.getDate()}`}
+                    onPress={() => setDays((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d]))}
+                  />
+                );
+              })}
+            </View>
+          </Animated.View>
+        )}
+        {repeat !== 'none' && repeat !== 'week' && (
           <Animated.View entering={FadeIn} exiting={FadeOut} style={{ gap: 10 }}>
             <Text style={t.label}>Until</Text>
             <View style={s.wrap}>
@@ -121,7 +147,12 @@ export default function NewEvent() {
         <Text style={t.label}>Who’s going</Text>
         <MemberPicker members={members} selected={who} meId={me?.id} onToggle={(id) => setWho((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]))} />
 
-        <Button title="Add to calendar" onPress={save} busy={busy} disabled={!title.trim() || !rangeOk} />
+        <Button
+          title={repeat === 'week' && days.length > 1 ? `Add to ${days.length} days` : 'Add to calendar'}
+          onPress={save}
+          busy={busy}
+          disabled={!canSave}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

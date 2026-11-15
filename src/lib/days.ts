@@ -54,3 +54,10 @@ export const fmtTime = (hm: string) => {
   const [h, m] = hm.split(':').map(Number);
   return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
+
+/** Monday–Sunday (YYYY-MM-DD) of the week containing `day`, matching the calendar's Monday start. */
+export function weekOf(day: string): string[] {
+  const [y, m, d] = parts(day);
+  const monday = Date.UTC(y, m - 1, d) - ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7) * 864e5;
+  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * 864e5).toISOString().slice(0, 10));
+}
