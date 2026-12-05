@@ -77,7 +77,7 @@ Every release is on the [Releases page](https://github.com/jinnbuttcheeks/family
 ## Publishing a release
 
 1. Bump `version` (and `android.versionCode`) in `app.json`, and update `.github/release-notes.md`.
-2. Commit, then tag and push: `git tag v1.2.0 && git push origin main v1.2.0` (use the default branch's name).
+2. Commit and push to the default branch. When `app.json` has a version with no `v` tag yet, the **Release** workflow tags that commit and releases it. (Pushing a `v*` tag yourself, or running the workflow by hand with a tag, works too.)
 3. The **Release** workflow builds the signed APK and the unsigned IPA, publishes the release with `SHA256SUMS.txt`, and adds the version to `sidestore/source.json`. Phones pick it up from there.
 
 The APK is signed with Huddle's own release key, stored only as GitHub Actions secrets (`HUDDLE_KEYSTORE_B64`, `HUDDLE_KEYSTORE_PASSWORD`, `HUDDLE_KEY_ALIAS`, `HUDDLE_KEY_PASSWORD`). The workflow refuses to publish an APK signed with the debug key. Keep a backup of the keystore: without it, no future update can install over the app.

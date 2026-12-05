@@ -5,8 +5,9 @@
 #   - SHA256SUMS.txt: checked by the app before it installs an update.
 # Then adds the version to sidestore/source.json so SideStore offers the update on iPhone.
 #
-# Start it by pushing a tag that matches app.json's "version" (git tag v1.1.0 && git push origin v1.1.0),
-# or from Actions -> "Release" -> Run workflow.
+# Starts by itself when a push to the default branch changes app.json's "version" to one with no
+# release yet (the release creates tag v<version>). Pushing a tag v<version> or Actions -> "Release"
+# -> Run workflow also works.
 #
 # Needs these repository secrets (Settings -> Secrets and variables -> Actions):
 #   HUDDLE_KEYSTORE_B64       base64 of the release keystore (.jks)
@@ -17,6 +18,7 @@ name: Release
 
 on:
   push:
+    branches: ['**']
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -37,22 +39,55 @@ env:
   EXPO_PUBLIC_SUPABASE_URL: https://lzvdlknmmtugxqexqmwh.supabase.co
   EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_fcd7QW3xMiCRt1sBdAfuqA_-4NEThAZ
   NODE_ENV: production
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ needs.prepare.outputs.tag }}
+  SHA: ${{ needs.prepare.outputs.sha }}
 
 jobs:
+  prepare:
+    name: Decide whether to release
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) tag="$GITHUB_REF_NAME"; sha="$GITHUB_SHA" ;;
+            refs/heads/*)
+              if [ -n "$INPUT_TAG" ]; then
+                tag="$INPUT_TAG"; sha=$(git rev-parse "refs/tags/$tag^{commit}")
+              elif [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ]; then
+                tag="v$(node -p 'require("./app.json").expo.version')"; sha="$GITHUB_SHA"
+                if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+                  echo "$tag already exists; nothing to release"; echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
+                fi
+              else
+                echo "Not the default branch; nothing to release"; echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
+              fi ;;
+          esac
+          v=$(git show "$sha:app.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).expo.version))')
+          [ "$tag" = "v$v" ] || { echo "::error::Tag $tag does not match app.json version $v"; exit 1; }
+          echo "Releasing $tag from $sha"
+          { echo "release=true"; echo "tag=$tag"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+
   apk:
     name: Signed APK
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
-
-      - name: Check tag matches app.json version
-        run: |
-          v=$(node -p 'require("./app.json").expo.version')
-          [ "$TAG" = "v$v" ] || { echo "Tag $TAG does not match app.json version $v"; exit 1; }
+          ref: ${{ env.SHA }}
 
       - uses: actions/setup-node@v4
         with:
@@ -112,6 +147,8 @@ jobs:
 
   ipa:
     name: Unsigned IPA
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: macos-latest
     timeout-minutes: 90
     outputs:
@@ -120,7 +157,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.SHA }}
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
@@ -161,7 +198,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [apk, ipa]
+    needs: [prepare, apk, ipa]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -178,12 +215,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          git show "$TAG:.github/release-notes.md" > notes.md 2>/dev/null || cp .github/release-notes.md notes.md
+          git show "$SHA:.github/release-notes.md" > notes.md
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
             gh release edit "$TAG" --notes-file notes.md --title "Huddle ${TAG#v}"
           else
-            gh release create "$TAG" out/* --verify-tag --title "Huddle ${TAG#v}" --notes-file notes.md
+            gh release create "$TAG" out/* --target "$SHA" --title "Huddle ${TAG#v}" --notes-file notes.md
           fi
 
       - name: Add the version to the SideStore source
