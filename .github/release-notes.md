@@ -6,7 +6,7 @@ Download **Huddle-x.y.z.apk** below on the phone and open it. Allow "Install unk
 From now on, Huddle tells you when a new version is out. Tap **Update** (also under **Family → App updates**). It downloads the APK from this page, checks it against **SHA256SUMS.txt** and opens the Android installer.
 
 ## Install (iPhone)
-- **SideStore or AltStore (updates offered automatically):** add the source `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/sidestore/source.json` and install Huddle from it.
+- **SideStore or AltStore (updates offered automatically):** add the source `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/main/sidestore/source.json` and install Huddle from it.
 - **Sideloadly:** drag **Huddle-x.y.z-unsigned.ipa** into Sideloadly with the iPhone connected, enter your Apple ID and click **Start**. Then trust your Apple ID under **Settings → General → VPN & Device Management** and turn on **Developer Mode**.
 
 With a free Apple ID the app stops opening after 7 days until it's signed again. Your data is kept.

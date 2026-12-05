@@ -71,13 +71,13 @@ Every release is on the [Releases page](https://github.com/jinnbuttcheeks/family
 
 - **Android:** download `Huddle-x.y.z.apk` on the phone and open it. After that, Huddle checks for new releases by itself (at most every 6 hours, and from **Family → App updates**). Tap **Update** and it downloads the new APK from this repo's releases, checks its SHA-256 against `SHA256SUMS.txt`, and opens the Android installer.
 - **iPhone:** add this source to SideStore (or AltStore), install Huddle from it, and SideStore offers each new release:
-  `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/sidestore/source.json`
+  `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/main/sidestore/source.json`
   Or install `Huddle-x.y.z-unsigned.ipa` with Sideloadly. A free Apple ID needs a re-sign every 7 days.
 
 ## Publishing a release
 
 1. Bump `version` (and `android.versionCode`) in `app.json`, and update `.github/release-notes.md`.
-2. Commit and push to the default branch. When `app.json` has a version with no `v` tag yet, the **Release** workflow tags that commit and releases it. (Pushing a `v*` tag yourself, or running the workflow by hand with a tag, works too.)
+2. Commit and push to `main`. When `app.json` has a version with no `v` tag yet, the **Release** workflow tags that commit and releases it. (Pushing a `v*` tag yourself, or running the workflow by hand with a tag, works too.)
 3. The **Release** workflow builds the signed APK and the unsigned IPA, publishes the release with `SHA256SUMS.txt`, and adds the version to `sidestore/source.json`. Phones pick it up from there.
 
 The APK is signed with Huddle's own release key, stored only as GitHub Actions secrets (`HUDDLE_KEYSTORE_B64`, `HUDDLE_KEYSTORE_PASSWORD`, `HUDDLE_KEY_ALIAS`, `HUDDLE_KEY_PASSWORD`). The workflow refuses to publish an APK signed with the debug key. Keep a backup of the keystore: without it, no future update can install over the app.

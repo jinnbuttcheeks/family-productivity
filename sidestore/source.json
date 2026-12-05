@@ -3,7 +3,7 @@
   "identifier": "com.familyproductivity.huddle.source",
   "subtitle": "Family calendar and to-do lists",
   "website": "https://github.com/jinnbuttcheeks/family-productivity",
-  "iconURL": "https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/assets/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/main/assets/icon.png",
   "apps": [
     {
       "name": "Huddle",
@@ -11,7 +11,7 @@
       "developerName": "jinnbuttcheeks",
       "subtitle": "Family calendar and to-do lists",
       "localizedDescription": "A shared family calendar and to-do lists you send each other, with live sync between phones.",
-      "iconURL": "https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/assets/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/main/assets/icon.png",
       "tintColor": "#E5461E",
       "category": "productivity",
       "versions": [
