@@ -37,7 +37,7 @@ jobs:
       - name: Android SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1" > /dev/null
       - run: npm ci
-      - run: npx tsc --noEmit && npm test && npx expo lint
+      - run: npx tsc --noEmit && npm test && npx eslint .
       - name: Build APK (debug-signed)
         run: |
           CI=1 npx expo prebuild -p android --no-install
