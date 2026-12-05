@@ -14,7 +14,17 @@
       "iconURL": "https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/assets/icon.png",
       "tintColor": "#E5461E",
       "category": "productivity",
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.1.0",
+          "buildVersion": "1",
+          "date": "2026-12-05",
+          "localizedDescription": "In-app updates on Android: Huddle checks this repo's releases and installs new versions after checking their SHA-256.",
+          "downloadURL": "https://github.com/jinnbuttcheeks/family-productivity/releases/download/v1.1.0/Huddle-1.1.0-unsigned.ipa",
+          "size": 12912290,
+          "minOSVersion": "16.4"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
