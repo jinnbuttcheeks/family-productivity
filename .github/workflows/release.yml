@@ -39,8 +39,6 @@ env:
   EXPO_PUBLIC_SUPABASE_URL: https://lzvdlknmmtugxqexqmwh.supabase.co
   EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_fcd7QW3xMiCRt1sBdAfuqA_-4NEThAZ
   NODE_ENV: production
-  TAG: ${{ needs.prepare.outputs.tag }}
-  SHA: ${{ needs.prepare.outputs.sha }}
 
 jobs:
   prepare:
@@ -83,6 +81,9 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -150,6 +151,9 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.release == 'true'
     runs-on: macos-latest
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
     timeout-minutes: 90
     outputs:
       build: ${{ steps.pack.outputs.build }}
@@ -200,6 +204,9 @@ jobs:
     name: Publish release
     needs: [prepare, apk, ipa]
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      SHA: ${{ needs.prepare.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
