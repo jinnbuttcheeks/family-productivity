@@ -91,7 +91,7 @@ gh secret set HUDDLE_KEY_PASSWORD -R jinnbuttcheeks/family-productivity        #
 gh secret set HUDDLE_KEY_ALIAS -R jinnbuttcheeks/family-productivity -b huddle
 ```
 
-Every push also runs **Build check** (types, tests, lint and an Android compile).
+Every push also runs **Build check** (types, tests and an Android compile).
 
 ## Using it
 1. One person creates an account, chooses **Start a family**, and shares the invite code from the **Family** tab.
