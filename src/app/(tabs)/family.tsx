@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { Pressy } from '@/components/Pressy';
 import { Progress } from '@/components/Progress';
+import { UpdateCard } from '@/components/UpdateBanner';
 import { signOut, useFamily } from '@/lib/family';
 import { supabase } from '@/lib/supabase';
 import { c, t } from '@/lib/theme';
@@ -58,6 +59,8 @@ export default function FamilyTab() {
             <Progress value={score(m.id) / top} color={m.color} />
           </View>
         ))}
+
+        <UpdateCard />
 
         <View style={{ marginTop: 20 }}>
           <Button

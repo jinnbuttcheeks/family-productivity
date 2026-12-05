@@ -1,0 +1,50 @@
+# Checks every push: types, tests, lint, and that the Android app still compiles.
+# The APK it makes is signed with the debug key and is never published; download it from the
+# run's Artifacts only for testing on a phone where Huddle isn't installed from a release.
+name: Build check
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://lzvdlknmmtugxqexqmwh.supabase.co
+      EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_fcd7QW3xMiCRt1sBdAfuqA_-4NEThAZ
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1" > /dev/null
+      - run: npm ci
+      - run: npx tsc --noEmit && npm test && npx expo lint
+      - name: Build APK (debug-signed)
+        run: |
+          CI=1 npx expo prebuild -p android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Huddle-test-debug-signed.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apk-debug-signed
+          path: Huddle-test-debug-signed.apk
+          retention-days: 7

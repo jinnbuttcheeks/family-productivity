@@ -65,6 +65,34 @@ npx eas-cli@latest build -p ios --profile production       # → App Store / Tes
 ```
 To install an ad-hoc IPA, register each iPhone first with `npx eas-cli@latest device:create`. For a family, TestFlight is usually easier: run `npx eas-cli@latest submit -p ios` after a production build.
 
+## Install and update
+
+Every release is on the [Releases page](https://github.com/jinnbuttcheeks/family-productivity/releases).
+
+- **Android:** download `Huddle-x.y.z.apk` on the phone and open it. After that, Huddle checks for new releases by itself (at most every 6 hours, and from **Family → App updates**). Tap **Update** and it downloads the new APK from this repo's releases, checks its SHA-256 against `SHA256SUMS.txt`, and opens the Android installer.
+- **iPhone:** add this source to SideStore (or AltStore), install Huddle from it, and SideStore offers each new release:
+  `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/sidestore/source.json`
+  Or install `Huddle-x.y.z-unsigned.ipa` with Sideloadly. A free Apple ID needs a re-sign every 7 days.
+
+## Publishing a release
+
+1. Bump `version` (and `android.versionCode`) in `app.json`, and update `.github/release-notes.md`.
+2. Commit, then tag and push: `git tag v1.2.0 && git push origin main v1.2.0` (use the default branch's name).
+3. The **Release** workflow builds the signed APK and the unsigned IPA, publishes the release with `SHA256SUMS.txt`, and adds the version to `sidestore/source.json`. Phones pick it up from there.
+
+The APK is signed with Huddle's own release key, stored only as GitHub Actions secrets (`HUDDLE_KEYSTORE_B64`, `HUDDLE_KEYSTORE_PASSWORD`, `HUDDLE_KEY_ALIAS`, `HUDDLE_KEY_PASSWORD`). The workflow refuses to publish an APK signed with the debug key. Keep a backup of the keystore: without it, no future update can install over the app.
+
+To make a keystore and add the secrets (run where the GitHub CLI is signed in):
+```sh
+keytool -genkeypair -v -keystore huddle-release.jks -alias huddle -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Huddle"
+base64 -w0 huddle-release.jks | gh secret set HUDDLE_KEYSTORE_B64 -R jinnbuttcheeks/family-productivity
+gh secret set HUDDLE_KEYSTORE_PASSWORD -R jinnbuttcheeks/family-productivity   # paste the keystore password
+gh secret set HUDDLE_KEY_PASSWORD -R jinnbuttcheeks/family-productivity        # same password unless you chose another
+gh secret set HUDDLE_KEY_ALIAS -R jinnbuttcheeks/family-productivity -b huddle
+```
+
+Every push also runs **Build check** (types, tests, lint and an Android compile).
+
 ## Using it
 1. One person creates an account, chooses **Start a family**, and shares the invite code from the **Family** tab.
 2. Everyone else creates an account and chooses **Join with code**.

@@ -1,0 +1,206 @@
+# Builds Huddle and publishes a GitHub release:
+#   - Huddle-<version>.apk: signed with Huddle's own release key. Installs over earlier releases,
+#     and the app's "Update" button installs it.
+#   - Huddle-<version>-unsigned.ipa: for SideStore/AltStore/Sideloadly, which sign it with your Apple ID.
+#   - SHA256SUMS.txt: checked by the app before it installs an update.
+# Then adds the version to sidestore/source.json so SideStore offers the update on iPhone.
+#
+# Start it by pushing a tag that matches app.json's "version" (git tag v1.1.0 && git push origin v1.1.0),
+# or from Actions -> "Release" -> Run workflow.
+#
+# Needs these repository secrets (Settings -> Secrets and variables -> Actions):
+#   HUDDLE_KEYSTORE_B64       base64 of the release keystore (.jks)
+#   HUDDLE_KEYSTORE_PASSWORD  keystore password
+#   HUDDLE_KEY_ALIAS          key alias
+#   HUDDLE_KEY_PASSWORD       key password
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)build, e.g. v1.1.0. Must match "version" in app.json.
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # The Supabase URL and publishable key are meant to ship inside the app: row-level security
+  # protects the data. Never put the secret (service_role) key here.
+  EXPO_PUBLIC_SUPABASE_URL: https://lzvdlknmmtugxqexqmwh.supabase.co
+  EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_fcd7QW3xMiCRt1sBdAfuqA_-4NEThAZ
+  NODE_ENV: production
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  apk:
+    name: Signed APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check tag matches app.json version
+        run: |
+          v=$(node -p 'require("./app.json").expo.version')
+          [ "$TAG" = "v$v" ] || { echo "Tag $TAG does not match app.json version $v"; exit 1; }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Android SDK packages
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1" > /dev/null
+
+      - run: npm ci
+      - run: npx tsc --noEmit && npm test
+
+      - name: Write the release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.HUDDLE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::HUDDLE_KEYSTORE_B64 secret is missing. Refusing to publish a debug-signed APK."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/huddle-release.jks"
+
+      - name: Build APK
+        env:
+          HUDDLE_KEYSTORE_FILE: ${{ runner.temp }}/huddle-release.jks
+          HUDDLE_KEYSTORE_PASSWORD: ${{ secrets.HUDDLE_KEYSTORE_PASSWORD }}
+          HUDDLE_KEY_ALIAS: ${{ secrets.HUDDLE_KEY_ALIAS }}
+          HUDDLE_KEY_PASSWORD: ${{ secrets.HUDDLE_KEY_PASSWORD }}
+        run: |
+          CI=1 npx expo prebuild -p android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Huddle-${TAG#v}.apk"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/huddle-release.jks"
+
+      - name: Check the signing certificate
+        run: |
+          out=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "Huddle-${TAG#v}.apk")
+          echo "$out"
+          # SHA-256 of the public React Native debug certificate that every Expo template ships with.
+          if echo "$out" | grep -qi fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c; then
+            echo "::error::APK is signed with the public debug key"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: Huddle-*.apk
+          if-no-files-found: error
+
+  ipa:
+    name: Unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 90
+    outputs:
+      build: ${{ steps.pack.outputs.build }}
+      minos: ${{ steps.pack.outputs.minos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate iOS project
+        run: |
+          CI=1 npx expo prebuild -p ios --no-install
+          cd ios && pod install
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Huddle.xcworkspace -scheme Huddle -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 200
+
+      - name: Package IPA
+        id: pack
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Huddle.app Payload/
+          zip -qry "Huddle-${TAG#v}-unsigned.ipa" Payload
+          ls -l "Huddle-${TAG#v}-unsigned.ipa"
+          echo "build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Payload/Huddle.app/Info.plist)" >> "$GITHUB_OUTPUT"
+          echo "minos=$(/usr/libexec/PlistBuddy -c 'Print MinimumOSVersion' Payload/Huddle.app/Info.plist)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: Huddle-*-unsigned.ipa
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: [apk, ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          git show "$TAG:.github/release-notes.md" > notes.md 2>/dev/null || cp .github/release-notes.md notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --notes-file notes.md --title "Huddle ${TAG#v}"
+          else
+            gh release create "$TAG" out/* --verify-tag --title "Huddle ${TAG#v}" --notes-file notes.md
+          fi
+
+      - name: Add the version to the SideStore source
+        env:
+          BUILD: ${{ needs.ipa.outputs.build }}
+          MINOS: ${{ needs.ipa.outputs.minos }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          v="${TAG#v}"
+          ipa="Huddle-$v-unsigned.ipa"
+          summary=$(awk '/^## What.s in this release/{f=1;next} /^## /{f=0} f && /^- /{sub(/^- /,""); gsub(/\*\*/,""); print; exit}' notes.md)
+          node scripts/sidestore-source.mjs "$v" "${BUILD:-1}" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ipa" \
+            "$(stat -c %s "out/$ipa")" "${MINOS:-15.1}" "${summary:-Huddle $v}"
+          if git diff --quiet sidestore/source.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sidestore/source.json
+          git commit -m "SideStore source: Huddle $v"
+          git push origin "HEAD:$BRANCH"

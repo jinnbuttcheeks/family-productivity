@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { FamilyProvider, useFamily } from '@/lib/family';
 import { c, t } from '@/lib/theme';
 
@@ -10,6 +11,7 @@ export default function Root() {
     <FamilyProvider>
       <StatusBar style="dark" />
       <Gate />
+      <UpdateBanner />
     </FamilyProvider>
   );
 }

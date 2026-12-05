@@ -1,34 +1,25 @@
 ## Install (Android)
-Download **Huddle-x.y.z.apk** below on the phone and open it. Allow "Install unknown apps" if asked. It installs over an earlier version and keeps you signed in.
+Download **Huddle-x.y.z.apk** below on the phone and open it. Allow "Install unknown apps" if asked.
 
-## Install (iPhone, iOS 16.4 or later)
-**Huddle-x.y.z.ipa** is unsigned, so it has to be signed with your own Apple ID as you install it:
-1. On a Mac or Windows PC, install [Sideloadly](https://sideloadly.io) (or AltStore).
-2. Connect the iPhone by cable, drag the .ipa into Sideloadly, enter your Apple ID and click **Start**.
-3. On the iPhone: **Settings → General → VPN & Device Management**, trust your Apple ID. Then **Settings → Privacy & Security → Developer Mode**, turn it on and restart.
+**Coming from 1.0.5 or earlier:** uninstall the old Huddle first, then install this one and sign in again. Your family, lists and calendar are kept (they live in Supabase). Earlier builds were signed with a shared test key; from 1.1.0 on, Huddle has its own key, and Android won't install one over the other.
 
-With a free Apple ID the app stops opening after 7 days, so sign it again with Sideloadly. Your data is kept.
+From now on, Huddle tells you when a new version is out. Tap **Update** (also under **Family → App updates**). It downloads the APK from this page, checks it against **SHA256SUMS.txt** and opens the Android installer.
 
-## Turn on notifications
-1. Run `supabase/migrations/003_ntfy.sql` in Supabase → SQL Editor once (one person does this for the whole family).
-2. Everyone: open Huddle → **Family** tab → **Instant alerts** card, and follow the three steps: get the free **ntfy** app, subscribe to your private topic, and send yourself a test.
+## Install (iPhone)
+- **SideStore or AltStore (updates offered automatically):** add the source `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/ccr-8c6303b1-a5u6bl/sidestore/source.json` and install Huddle from it.
+- **Sideloadly:** drag **Huddle-x.y.z-unsigned.ipa** into Sideloadly with the iPhone connected, enter your Apple ID and click **Start**. Then trust your Apple ID under **Settings → General → VPN & Device Management** and turn on **Developer Mode**.
 
-You then get a notification the moment someone sends you a list, and when someone finishes a list you sent. It works the same on iPhone and Android, and needs no paid accounts.
+With a free Apple ID the app stops opening after 7 days until it's signed again. Your data is kept.
 
 ## What's in this release
-- **Fixed:** 1.0.4 closed right after opening on Android. The new background check, the likely cause, is removed.
-- Free instant notifications through the ntfy app.
-- Shared family calendar. Events can be all day or have a start and end time, and can repeat daily, weekly, monthly or yearly, forever or for 1 month, 3 months or 1 year.
-- **This week** repeat option for work schedules: pick the days of the week, and each day gets the same shift times.
-- To-do lists you send to each other, with streaks, a weekly leaderboard and confetti.
-- Live sync between phones.
+- **In-app updates on Android:** Huddle checks this repo's releases and installs new versions after checking their SHA-256.
+- **Own signing key:** the Android app is now signed with Huddle's own release key instead of the shared test key.
+- **SideStore source** for iPhone, so new versions show up in SideStore.
 
-## Before installing
-- Run `supabase/migrations/002_recurring_events.sql` and `003_ntfy.sql` in Supabase → SQL Editor, if you haven't already. Running them twice does no harm.
+## Notifications
+Run `supabase/migrations/002_recurring_events.sql` and `003_ntfy.sql` in Supabase → SQL Editor if you haven't already. Then everyone opens **Family → Instant alerts** and follows the steps.
 
 ## Known limits
 - Only 64-bit (arm64) Android phones.
-- The Android app is signed with a debug key: fine for installing directly on a phone, but not for the Play Store.
-- Notifications go through ntfy.sh. The list title and the sender's name pass through its servers (kept for 12 hours). Each person's topic is a long random name, so nobody outside the family can guess it.
-- Notifications built into Huddle itself (no ntfy) need an Expo project, plus Firebase for Android and a paid Apple Developer account for iPhone (see the README).
-- The iPhone app is unsigned and must be re-signed every 7 days with a free Apple ID. For a permanent install, TestFlight or the App Store, you need a paid Apple Developer account and an EAS build (see the README).
+- Notifications go through ntfy.sh. The list title and the sender's name pass through its servers (kept for 12 hours). Each person's topic is a long random name.
+- The iPhone app is unsigned and must be re-signed every 7 days with a free Apple ID.
