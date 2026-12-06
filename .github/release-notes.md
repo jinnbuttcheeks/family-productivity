@@ -12,9 +12,9 @@ From now on, Huddle tells you when a new version is out. Tap **Update** (also un
 With a free Apple ID the app stops opening after 7 days until it's signed again. Your data is kept.
 
 ## What's in this release
-- **In-app updates on Android:** Huddle checks this repo's releases and installs new versions after checking their SHA-256.
-- **Own signing key:** the Android app is now signed with Huddle's own release key instead of the shared test key.
-- **SideStore source** for iPhone, so new versions show up in SideStore.
+- **See everyone's checklists:** the To-dos tab has a **Mine / Everyone** switch (Huddle remembers your pick). Everyone shows each person's open lists, how many things they have left and their 3 most recently finished lists. Tap a person to see only theirs, with up to 10 finished lists.
+
+Earlier in 1.1.0: in-app updates on Android, Huddle's own signing key, and a SideStore source for iPhone.
 
 ## Notifications
 Run `supabase/migrations/002_recurring_events.sql` and `003_ntfy.sql` in Supabase → SQL Editor if you haven't already. Then everyone opens **Family → Instant alerts** and follows the steps.
