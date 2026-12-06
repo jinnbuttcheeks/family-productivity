@@ -16,6 +16,15 @@
       "category": "productivity",
       "versions": [
         {
+          "version": "1.2.0",
+          "buildVersion": "1",
+          "date": "2026-12-06",
+          "localizedDescription": "See everyone's checklists: the To-dos tab has a Mine / Everyone switch (Huddle remembers your pick). Everyone shows each person's open lists, how many things they have left and their 3 most recently finished lists. Tap a person to see only theirs, with up to 10 finished lists.",
+          "downloadURL": "https://github.com/jinnbuttcheeks/family-productivity/releases/download/v1.2.0/Huddle-1.2.0-unsigned.ipa",
+          "size": 12915550,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "1.1.0",
           "buildVersion": "1",
           "date": "2026-12-05",
