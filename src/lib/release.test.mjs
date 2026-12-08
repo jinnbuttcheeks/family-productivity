@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECK_EVERY_MS, checksumFor, compareVersions, dueForCheck, parseVersion, pickUpdate } from './release.ts';
+import { CHECK_EVERY_MS, RELEASES_PAGE, SIDESTORE_SOURCE_URL, checksumFor, compareVersions, dueForCheck, parseVersion, pickIosUpdate, pickUpdate, sideStoreSourceLink } from './release.ts';
 
 const base = 'https://github.com/jinnbuttcheeks/family-productivity/releases/download/v1.2.0/';
 const release = (over = {}) => ({
@@ -53,4 +53,23 @@ test('dueForCheck throttles', () => {
   assert.equal(dueForCheck(1000, 1000 + CHECK_EVERY_MS - 1), false);
   assert.equal(dueForCheck(1000, 1000 + CHECK_EVERY_MS), true);
   assert.equal(dueForCheck(5000, 1000), true);
+});
+
+test('pickIosUpdate offers newer releases that carry an IPA', () => {
+  const page = 'https://github.com/jinnbuttcheeks/family-productivity/releases/tag/v1.2.0';
+  const u = pickIosUpdate(release({ html_url: page }), '1.1.0');
+  assert.deepEqual(u, { version: '1.2.0', notes: 'Notes', pageUrl: page });
+  assert.equal(pickIosUpdate(release(), '1.2.0'), null);
+  assert.equal(pickIosUpdate(release({ prerelease: true }), '1.0.0'), null);
+  assert.equal(pickIosUpdate(release({ assets: release().assets.filter((a) => !a.name.endsWith('.ipa')) }), '1.0.0'), null);
+  assert.equal(pickIosUpdate(release({ html_url: 'https://evil.example/x' }), '1.0.0').pageUrl, RELEASES_PAGE);
+  assert.equal(pickIosUpdate(release(), '1.0.0').pageUrl, RELEASES_PAGE);
+});
+
+test('sideStoreSourceLink opens the source in SideStore', () => {
+  assert.equal(
+    sideStoreSourceLink(),
+    'sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjinnbuttcheeks%2Ffamily-productivity%2Fmain%2Fsidestore%2Fsource.json',
+  );
+  assert.equal(decodeURIComponent(sideStoreSourceLink().split('url=')[1]), SIDESTORE_SOURCE_URL);
 });

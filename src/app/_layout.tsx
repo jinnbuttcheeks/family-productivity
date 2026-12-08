@@ -50,6 +50,7 @@ function Gate() {
           options={{ headerShown: true, title: '', headerShadowVisible: false, headerStyle: { backgroundColor: c.bg }, headerTintColor: c.accent }}
         />
         <Stack.Screen name="new-list" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="edit-list/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="new-event" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

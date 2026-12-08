@@ -8,6 +8,8 @@ import {
   checkForUpdate,
   hideUpdatePrompt,
   installUpdate,
+  openReleasePage,
+  openSideStore,
   skipUpdate,
   startUpdateChecks,
   updatesSupported,
@@ -28,6 +30,8 @@ function describe(s: UpdateState, installed: string | null): { title: string; de
       const size = formatSize(s.update.apkSize);
       return { title: `Huddle ${s.update.version} is available`, detail: size ? `${size} download from GitHub.` : 'Download from GitHub.' };
     }
+    case 'sidestore':
+      return { title: `Huddle ${s.update.version} is available`, detail: 'Update it in SideStore. Your lists and calendar are kept.' };
     case 'downloading':
       return { title: `Downloading Huddle ${s.update.version}`, detail: `${s.percent}%` };
     case 'permission':
@@ -58,6 +62,13 @@ function Actions({ state, compact }: { state: UpdateState; compact: boolean }) {
           {compact && <Action label="Later" onPress={skipUpdate} />}
         </View>
       );
+    case 'sidestore':
+      return (
+        <View style={[t.row, { flexWrap: 'wrap' }]}>
+          <Action label="Open SideStore" primary onPress={() => void openSideStore()} />
+          <Action label={compact ? 'Later' : 'Release page'} onPress={compact ? skipUpdate : openReleasePage} />
+        </View>
+      );
     case 'permission':
       return <Action label="Allow" primary onPress={() => void allowInstalls()} />;
     case 'error':
@@ -72,7 +83,7 @@ function Actions({ state, compact }: { state: UpdateState; compact: boolean }) {
   }
 }
 
-/** Floating card at the bottom of every screen while an update is ready or installing. Android only. */
+/** Floating card at the bottom of every screen while an update is ready or installing. On iPhone it points to SideStore. */
 export function UpdateBanner() {
   const state = useUpdateState();
   const installed = useInstalledVersion();
@@ -96,7 +107,7 @@ export function UpdateBanner() {
   );
 }
 
-/** "App updates" card for the Family tab. Android only. */
+/** "App updates" card for the Family tab. */
 export function UpdateCard() {
   const state = useUpdateState();
   const installed = useInstalledVersion();

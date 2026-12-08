@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { Confetti } from '@/components/Confetti';
 import { Pressy } from '@/components/Pressy';
 import { Progress } from '@/components/Progress';
+import { canEdit } from '@/lib/editList';
 import { useFamily, useMember } from '@/lib/family';
 import { supabase, type Item, type List } from '@/lib/supabase';
 import { bouncy, c, spring, t } from '@/lib/theme';
@@ -92,18 +93,29 @@ export default function ListScreen() {
   const from = member(l.created_by);
   const to = member(l.assigned_to);
   const canDelete = me && (me.id === l.created_by || me.id === l.assigned_to);
+  const editable = canEdit(me?.id, l);
 
   return (
     <SafeAreaView edges={['bottom']} style={t.screen}>
       <Stack.Screen
         options={{
-          headerRight: canDelete
-            ? () => (
-                <Pressy onPress={remove} accessibilityLabel="Delete list" hitSlop={12}>
-                  <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Delete</Text>
-                </Pressy>
-              )
-            : undefined,
+          headerRight:
+            canDelete || editable
+              ? () => (
+                  <View style={[t.row, { gap: 20 }]}>
+                    {editable && (
+                      <Pressy onPress={() => router.push(`/edit-list/${l.id}`)} accessibilityLabel="Edit list" hitSlop={12}>
+                        <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Edit</Text>
+                      </Pressy>
+                    )}
+                    {canDelete && (
+                      <Pressy onPress={remove} accessibilityLabel="Delete list" hitSlop={12}>
+                        <Text style={{ color: c.accent, fontSize: 17, fontWeight: '600' }}>Delete</Text>
+                      </Pressy>
+                    )}
+                  </View>
+                )
+              : undefined,
         }}
       />
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={100} style={{ flex: 1 }}>

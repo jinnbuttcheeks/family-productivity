@@ -22,7 +22,7 @@ All the database logic is in `supabase/schema.sql` (tables, security policies, t
 
 ### 1. Supabase (free tier is enough)
 1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**. Then run `supabase/migrations/002_recurring_events.sql` and `supabase/migrations/003_ntfy.sql` the same way. Running them again does no harm.
+2. Open **SQL Editor**, paste in all of `supabase/schema.sql` and click **Run**. Then run `supabase/migrations/002_recurring_events.sql`, `supabase/migrations/003_ntfy.sql` and `supabase/migrations/004_edit_list.sql` the same way. Running them again does no harm.
 3. Fix the confirmation email link. By default it goes to `localhost:3000`, which won't open on a phone. Choose one:
    - Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**, so people can sign in straight away.
    - Or go to **Authentication → URL Configuration** and set **Site URL** to `huddle://`. The link in the email will then open the app.
@@ -72,6 +72,7 @@ Every release is on the [Releases page](https://github.com/jinnbuttcheeks/family
 - **Android:** download `Huddle-x.y.z.apk` on the phone and open it. After that, Huddle checks for new releases by itself (at most every 6 hours, and from **Family → App updates**). Tap **Update** and it downloads the new APK from this repo's releases, checks its SHA-256 against `SHA256SUMS.txt`, and opens the Android installer.
 - **iPhone:** add this source to SideStore (or AltStore), install Huddle from it, and SideStore offers each new release:
   `https://raw.githubusercontent.com/jinnbuttcheeks/family-productivity/main/sidestore/source.json`
+  Huddle also checks GitHub for new releases on launch (and from **Family → App updates**) and shows a banner. **Open SideStore** opens `sidestore://source?url=<this source, URL-encoded>`, where SideStore offers the update; if SideStore isn't installed it opens the GitHub release page.
   Or install `Huddle-x.y.z-unsigned.ipa` with Sideloadly. A free Apple ID needs a re-sign every 7 days.
 
 ## Publishing a release
